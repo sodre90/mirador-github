@@ -139,6 +139,46 @@ test("a workspace connects to its GitHub repository, and its issues and pull req
     await more.click();
   });
 
+  await test.step("the detail pane's menus stay unclipped inside the pane when the tab is narrow beside the list", async () => {
+    const detail = tab(page).locator(".detail");
+    const handOff = detail.getByRole("button", { name: "More ways to hand it to the agent" });
+    const more = detail.getByRole("button", { name: "More", exact: true });
+    const previous = page.viewportSize()!;
+    await page.setViewportSize({ width: 1200, height: previous.height });
+    try {
+      await expect(tab(page).locator(".list")).toBeVisible();
+      await expect(detail).toBeVisible();
+      const bounds = async () =>
+        tab(page).locator(".popover").evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const pane = element.closest(".detail")!.getBoundingClientRect();
+          return {
+            left: box.left,
+            right: box.right,
+            paneLeft: pane.left,
+            paneRight: pane.right,
+            frameWidth: document.documentElement.clientWidth,
+          };
+        });
+
+      await handOff.click();
+      await expect(detail.getByRole("button", { name: /Start a conversation/ })).toBeVisible();
+      const handOffBox = await bounds();
+      expect(handOffBox.left).toBeGreaterThanOrEqual(handOffBox.paneLeft);
+      expect(handOffBox.right).toBeLessThanOrEqual(handOffBox.frameWidth);
+      await handOff.click();
+
+      await more.click();
+      await expect(detail.getByRole("button", { name: "Copy link" })).toBeVisible();
+      const moreBox = await bounds();
+      expect(moreBox.left).toBeGreaterThanOrEqual(moreBox.paneLeft);
+      expect(moreBox.right).toBeLessThanOrEqual(moreBox.frameWidth);
+      await more.click();
+    } finally {
+      await page.setViewportSize(previous);
+    }
+  });
+
   await test.step("a comment shows the gh command it runs, and appears once posted", async () => {
     await tab(page).locator(".detail").getByRole("tab", { name: /Conversation/ }).click();
     await tab(page).locator("#comment-button").click();

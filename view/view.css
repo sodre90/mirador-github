@@ -246,24 +246,17 @@ h2 {
 }
 
 .popover {
-  position: absolute;
-  top: calc(100% + 4px);
+  position: fixed;
   z-index: 20;
+  width: max-content;
   min-width: 200px;
-  max-width: 340px;
+  max-width: min(340px, calc(100vw - 16px));
+  overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   padding: 4px;
-}
-
-.popover.left {
-  left: 0;
-}
-
-.popover.right {
-  right: 0;
 }
 
 .menu {
@@ -272,7 +265,7 @@ h2 {
 }
 
 .menu.wide {
-  min-width: 280px;
+  min-width: min(280px, calc(100vw - 24px));
 }
 
 .menu button {

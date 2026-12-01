@@ -1,6 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { placePopover, type Placement } from "./place-popover.ts";
 
-/** A button that opens a panel under it, toward the side the frame has room on, closed by a click outside it or Escape. */
+function containingPane(element: HTMLElement): { left: number; right: number } | undefined {
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(parent);
+    if (/(auto|scroll)/.test(`${overflowX} ${overflowY}`)) {
+      const box = parent.getBoundingClientRect();
+      return { left: box.left, right: box.right };
+    }
+  }
+  return undefined;
+}
+
+/** A button that opens a panel beside it, kept inside its pane and the frame, closed by a click outside it or Escape. */
 export function Popover({
   label,
   name,
@@ -18,14 +30,36 @@ export function Popover({
   align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
-  const [side, setSide] = useState(align);
+  const [placement, setPlacement] = useState<Placement | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const box = panel.current?.getBoundingClientRect();
-    if (!open || !box) return setSide(align);
-    const overflows = align === "left" ? box.right > document.documentElement.clientWidth : box.left < 0;
-    if (overflows) setSide(align === "left" ? "right" : "left");
+    if (!open) return setPlacement(null);
+    const place = () => {
+      const rootEl = root.current;
+      const panelEl = panel.current;
+      if (!rootEl || !panelEl) return;
+      const anchor = (rootEl.closest(".split-button") ?? rootEl).getBoundingClientRect();
+      const panelHeight = panelEl.scrollHeight + (panelEl.offsetHeight - panelEl.clientHeight);
+      const next = placePopover({
+        anchor,
+        panel: { width: panelEl.offsetWidth, height: panelHeight },
+        viewport: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+        bounds: containingPane(rootEl),
+        align,
+      });
+      setPlacement((was) => (was && was.left === next.left && was.top === next.top && was.maxHeight === next.maxHeight ? was : next));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    if (panel.current) observer.observe(panel.current);
+    addEventListener("resize", place);
+    addEventListener("scroll", place, true);
+    return () => {
+      observer.disconnect();
+      removeEventListener("resize", place);
+      removeEventListener("scroll", place, true);
+    };
   }, [open, align]);
   useEffect(() => {
     if (!open) return;
@@ -50,7 +84,11 @@ export function Popover({
         {label}
       </button>
       {open && (
-        <div className={`popover ${side}`} ref={panel}>
+        <div
+          className="popover"
+          ref={panel}
+          style={placement ? { left: placement.left, top: placement.top, maxHeight: placement.maxHeight } : { left: 0, top: 0, visibility: "hidden" }}
+        >
           {children(() => setOpen(false))}
         </div>
       )}
