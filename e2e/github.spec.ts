@@ -191,11 +191,13 @@ test("a workspace connects to its GitHub repository, and its issues and pull req
     await expect(tab(page).locator(".detail")).toContainText("Looks better at 360 px now.");
   });
 
-  await test.step("a button's hover hint stays out of its name, so it is the same button hovered or not", async () => {
+  await test.step("a button's hover hint shows once through Mirador and stays out of its name", async () => {
     const comment = tab(page).locator("#comment-button");
     await comment.hover();
     await expect(comment).toHaveAccessibleName("Comment");
     await expect(tab(page).locator(".detail").getByRole("button", { name: "Comment", exact: true })).toBeVisible();
+    expect(await comment.evaluate((element) => getComputedStyle(element, "::after").content)).toBe("none");
+    await expect(page.getByRole("tooltip")).toHaveText("Comment (c)");
   });
 
   await test.step("a comment's HTML and emoji shortcodes show as GitHub shows them", async () => {
