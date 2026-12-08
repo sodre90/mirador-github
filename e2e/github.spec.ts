@@ -48,6 +48,7 @@ test("a workspace connects to its GitHub repository, and its issues and pull req
     await gitHubToggle(page).click();
     await expect(tab(page).getByRole("heading", { name: "Connect this workspace to GitHub" })).toBeVisible();
     await expect(tab(page).getByRole("radio", { name: /acme\/widgets/ })).toBeChecked();
+    await helpers().untilFramePainted(page, page.locator(".canvas-panel:visible .canvas-frame.workspace-tab iframe"));
     await tab(page).getByRole("button", { name: "Connect" }).click();
     await expect(row(page, 412)).toContainText("Reorder queued messages by dragging");
     await expect(tab(page).getByRole("tab", { name: /Pull requests/ }).locator(".count")).toHaveText("3");
