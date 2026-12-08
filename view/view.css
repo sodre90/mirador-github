@@ -138,8 +138,10 @@ h2 {
   position: relative;
 }
 
+/* The empty alternative text after the slash keeps the hint out of the element's accessible name; the first line is for engines without it. */
 [data-hint]:hover::after {
   content: attr(data-hint);
+  content: attr(data-hint) / "";
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
